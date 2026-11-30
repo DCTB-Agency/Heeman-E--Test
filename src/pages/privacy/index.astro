@@ -11,7 +11,7 @@ const kruimels = [
   { naam: 'Home', url: '/' },
   { naam: 'Privacyverklaring', url: '/privacy/' },
 ];
-const bijgewerkt = '26 november 2026';
+const bijgewerkt = '30 november 2026';
 
 const verwerkingen = [
   {
@@ -41,16 +41,16 @@ const verwerkingen = [
   {
     titel: 'Websitestatistieken en advertentiemeting (Google Analytics, Google Ads)',
     gegevens: 'Gebruiksgegevens zoals bezochte pagina’s, klikken op knoppen, apparaat- en browsertype en een afgeleide, niet-precieze locatie.',
-    hoe: `Alleen als u daar via de cookiebanner toestemming voor geeft. Gepersonaliseerde advertenties staan uit. U kan uw keuze altijd wijzigen.`,
+    hoe: `Met cookies alleen als u daar via de cookiebanner toestemming voor geeft. Zonder toestemming enkel anonieme signalen zonder cookies of bezoekers-ID (Consent Mode). Gepersonaliseerde advertenties staan uit. U kan uw keuze altijd wijzigen.`,
     doel: 'Begrijpen welke pagina’s nuttig zijn, de website verbeteren en meten of onze advertenties (bv. voor vacatures) tot aanvragen of sollicitaties leiden.',
-    grond: 'Uw toestemming (art. 6.1.a AVG).',
+    grond: 'Uw toestemming (art. 6.1.a AVG); voor de anonieme signalen zonder cookies ons gerechtvaardigd belang om het bereik van onze website en advertenties te meten (art. 6.1.f AVG).',
     termijn: '14 maanden; daarna worden de gegevens automatisch verwijderd door Google Analytics.',
   },
 ];
 
 const verwerkers = [
   { naam: 'Netlify, Inc.', rol: 'Hosting van de website en verwerking van de formulieren (offerte, contact, sollicitatie)', waar: 'Verenigde Staten — doorgifte op basis van het EU-VS-gegevensprivacykader en standaardcontractbepalingen' },
-  { naam: 'Google Ireland Ltd.', rol: 'Google Analytics en conversiemeting van Google Ads, alleen na toestemming', waar: 'EU; mogelijke doorgifte naar de VS op basis van het EU-VS-gegevensprivacykader' },
+  { naam: 'Google Ireland Ltd.', rol: 'Google Analytics en conversiemeting van Google Ads (cookies alleen na toestemming)', waar: 'EU; mogelijke doorgifte naar de VS op basis van het EU-VS-gegevensprivacykader' },
   { naam: 'Vimexx B.V.', rol: 'Mailbox info@heeman-electrics.be: ontvangen en bewaren van e-mail, ook de mails van de formulieren', waar: 'Nederland (EU)' },
   { naam: 'WhatsApp Ireland Ltd.', rol: 'Berichten die u ons via WhatsApp stuurt', waar: 'EU; mogelijke doorgifte naar de VS op basis van het EU-VS-gegevensprivacykader' },
 ];
@@ -120,7 +120,7 @@ const rechten = [
 
     <h2 class="mt-12 font-display text-2xl font-semibold">Cookies</h2>
     <p class="mt-3">
-      Google Analytics en de meting van Google Ads worden alleen geladen na uw toestemming; uw keuze wordt {analytics.toestemmingGeldigDagen} dagen onthouden.
+      Cookies van Google Analytics en Google Ads worden alleen geplaatst na uw toestemming; zonder toestemming sturen we enkel anonieme signalen zonder cookies; uw keuze wordt {analytics.toestemmingGeldigDagen} dagen onthouden.
       Alle details staan op de pagina <a href="/cookies/" class="font-semibold text-brand underline underline-offset-4">Cookies</a>.
     </p>
     <button type="button" class="btn btn-ghost mt-4" data-cookie-instellingen>Cookie-instellingen wijzigen</button>

@@ -1,10 +1,12 @@
 ---
-// Google Analytics met Consent Mode v2 (basisversie) — CLAUDE.md § 13.
+// Google Analytics met Consent Mode v2 — GEAVANCEERD sinds 30-11-2026 (beslissing DCTB).
+// - gtag.js laadt op elke pagina met alles standaard "denied": zonder toestemming geen cookies, enkel cookieloze
+//   signalen (zonder client-ID) waarmee Google ontbrekende bezoeken en conversies modelleert.
+// - "Aanvaarden" zet analytics_storage, ad_storage en ad_user_data op "granted"; ad_personalization blijft "denied".
+// - "Aanvaarden" is de opvallende knop; "Weigeren" staat ernaast, even groot en met één klik bereikbaar.
 // - 26-11-2026: "Aanvaarden" geldt ook voor advertentiemeting (ad_storage + ad_user_data), zodat sollicitaties en
 //   aanvragen als conversie in Google Ads tellen. Gepersonaliseerde advertenties (ad_personalization) blijven uit.
 //   Sleutel he-toestemming-v2: wie eerder enkel statistieken aanvaardde, krijgt de nieuwe vraag opnieuw.
-// - Vóór toestemming wordt er NIETS geladen of verzonden (geen gtag.js, geen cookies).
-// - Cookiebanner in het Nederlands; "Weigeren" is even groot en even makkelijk als "Aanvaarden" (GBA).
 // - Keuze wordt onthouden (localStorage, max. `toestemmingGeldigDagen`) en is te wijzigen via
 //   elk element met [data-cookie-instellingen] (o.a. in de footer).
 // - Conversies: klik op [data-event] (bel, WhatsApp, offerte…), verzenden van form[data-event] en
@@ -25,11 +27,11 @@ import { analytics } from '../data/site';
   <p id="cookie-titel" class="font-display text-lg font-semibold">Mogen we uw bezoek meten?</p>
   <p id="cookie-tekst" class="mt-2 text-sm text-on-ink-muted">
     Met Google Analytics en Google Ads zien we welke pagina's nuttig zijn en of onze advertenties (bv. voor vacatures) iets opleveren.
-    We tonen u geen gepersonaliseerde advertenties. Weigert u, dan wordt er niets bijgehouden. <a href="/cookies/" class="font-semibold text-white underline underline-offset-4">Meer info</a>
+    We tonen u geen gepersonaliseerde advertenties. Weigert u, dan plaatsen we geen cookies en sturen we enkel anonieme signalen zonder cookies. <a href="/cookies/" class="font-semibold text-white underline underline-offset-4">Meer info</a>
   </p>
   <div class="mt-4 grid grid-cols-2 gap-3">
-    <button type="button" class="btn border-2 border-white/80 bg-transparent text-white hover:bg-white hover:text-ink" data-cookie-keuze="nee">Weigeren</button>
-    <button type="button" class="btn border-2 border-white/80 bg-transparent text-white hover:bg-white hover:text-ink" data-cookie-keuze="ja">Aanvaarden</button>
+    <button type="button" class="btn border-2 border-white/60 bg-transparent text-white hover:bg-white hover:text-ink" data-cookie-keuze="nee">Weigeren</button>
+    <button type="button" class="btn btn-primary border-2 border-brand shadow-lg hover:border-brand-dark" data-cookie-keuze="ja">Aanvaarden</button>
   </div>
 </div>
 
@@ -65,15 +67,13 @@ import { analytics } from '../data/site';
     try { localStorage.setItem(SLEUTEL, JSON.stringify({ keuze, op: Date.now() })); } catch {}
   }
 
-  let geladen = false;
-  function laadAnalytics() {
-    if (geladen) return;
-    geladen = true;
+  // Geavanceerde Consent Mode: gtag laadt altijd, maar standaard zonder toestemming (geen cookies).
+  function laadGtag(toestemming: boolean) {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
-    // Consent Mode v2: alles standaard geweigerd; na toestemming statistiek en advertentiemeting, nooit personalisatie.
-    window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' });
-    window.gtag('consent', 'update', { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted' });
+    window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 });
+    window.gtag('set', 'ads_data_redaction', true);
+    if (toestemming) geefToestemming();
     window.gtag('js', new Date());
     window.gtag('config', tagId);
     const s = document.createElement('script');
@@ -81,6 +81,10 @@ import { analytics } from '../data/site';
     s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`;
     document.head.appendChild(s);
     meldConversie();
+  }
+
+  function geefToestemming() {
+    window.gtag?.('consent', 'update', { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted' });
   }
 
   // Bedankpagina: telt enkel geslaagde inzendingen. Eén keer per sessie, zodat herladen niet dubbel telt.
@@ -110,7 +114,7 @@ import { analytics } from '../data/site';
     if (focus) banner.querySelector<HTMLButtonElement>('[data-cookie-keuze="nee"]')?.focus({ preventScroll: true });
   }
 
-  // Events: alleen doorsturen als er toestemming is (anders bestaat window.gtag niet).
+  // Events: altijd doorsturen; zonder toestemming gaan ze als cookieloos signaal (Consent Mode).
   window.heemanTrack = (naam, params = {}) => window.gtag?.('event', naam, { page_path: location.pathname, ...params });
 
   banner.querySelectorAll<HTMLButtonElement>('[data-cookie-keuze]').forEach((knop) =>
@@ -118,7 +122,7 @@ import { analytics } from '../data/site';
       const keuze = knop.dataset.cookieKeuze as Keuze;
       bewaarKeuze(keuze);
       banner.hidden = true;
-      if (keuze === 'ja') laadAnalytics();
+      if (keuze === 'ja') geefToestemming();
       else intrekken();
     }),
   );
@@ -140,6 +144,6 @@ import { analytics } from '../data/site';
   }, true);
 
   const keuze = leesKeuze();
-  if (keuze === 'ja') laadAnalytics();
-  else if (keuze === null) toonBanner();
+  laadGtag(keuze === 'ja');
+  if (keuze === null) toonBanner();
 </script>

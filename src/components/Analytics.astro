@@ -3,7 +3,7 @@
 // - gtag.js laadt op elke pagina met alles standaard "denied": zonder toestemming geen cookies, enkel cookieloze
 //   signalen (zonder client-ID) waarmee Google ontbrekende bezoeken en conversies modelleert.
 // - "Aanvaarden" zet analytics_storage, ad_storage en ad_user_data op "granted"; ad_personalization blijft "denied".
-// - "Aanvaarden" is de opvallende knop; "Weigeren" staat ernaast, even groot en met één klik bereikbaar.
+// - 30-11-2026: enkel "Aanvaarden" als knop; het kruisje rechtsboven = weigeren (keuze "nee" onthouden, geen cookies).
 // - 26-11-2026: "Aanvaarden" geldt ook voor advertentiemeting (ad_storage + ad_user_data), zodat sollicitaties en
 //   aanvragen als conversie in Google Ads tellen. Gepersonaliseerde advertenties (ad_personalization) blijven uit.
 //   Sleutel he-toestemming-v2: wie eerder enkel statistieken aanvaardde, krijgt de nieuwe vraag opnieuw.
@@ -24,14 +24,16 @@ import { analytics } from '../data/site';
   data-geldig-dagen={analytics.toestemmingGeldigDagen}
   hidden
 >
-  <p id="cookie-titel" class="font-display text-lg font-semibold">Mogen we uw bezoek meten?</p>
+  <button type="button" class="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" data-cookie-keuze="nee" aria-label="Sluiten zonder cookies (weigeren)">
+    <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  </button>
+  <p id="cookie-titel" class="pr-10 font-display text-lg font-semibold">Mogen we uw bezoek meten?</p>
   <p id="cookie-tekst" class="mt-2 text-sm text-on-ink-muted">
     Met Google Analytics en Google Ads zien we welke pagina's nuttig zijn en of onze advertenties (bv. voor vacatures) iets opleveren.
-    We tonen u geen gepersonaliseerde advertenties. Weigert u, dan plaatsen we geen cookies en sturen we enkel anonieme signalen zonder cookies. <a href="/cookies/" class="font-semibold text-white underline underline-offset-4">Meer info</a>
+    We tonen u geen gepersonaliseerde advertenties. Sluit u deze melding met het kruisje, dan plaatsen we geen cookies en sturen we enkel anonieme signalen zonder cookies. <a href="/cookies/" class="font-semibold text-white underline underline-offset-4">Meer info</a>
   </p>
-  <div class="mt-4 grid grid-cols-2 gap-3">
-    <button type="button" class="btn border-2 border-white/60 bg-transparent text-white hover:bg-white hover:text-ink" data-cookie-keuze="nee">Weigeren</button>
-    <button type="button" class="btn btn-primary border-2 border-brand shadow-lg hover:border-brand-dark" data-cookie-keuze="ja">Aanvaarden</button>
+  <div class="mt-4">
+    <button type="button" class="btn btn-primary w-full border-2 border-brand shadow-lg hover:border-brand-dark" data-cookie-keuze="ja">Aanvaarden</button>
   </div>
 </div>
 
@@ -111,7 +113,7 @@ import { analytics } from '../data/site';
   // Focus alleen verplaatsen als de bezoeker de instellingen zelf opent (niet bij het laden van de pagina).
   function toonBanner(focus = false) {
     banner.hidden = false;
-    if (focus) banner.querySelector<HTMLButtonElement>('[data-cookie-keuze="nee"]')?.focus({ preventScroll: true });
+    if (focus) banner.querySelector<HTMLButtonElement>('[data-cookie-keuze="ja"]')?.focus({ preventScroll: true });
   }
 
   // Events: altijd doorsturen; zonder toestemming gaan ze als cookieloos signaal (Consent Mode).

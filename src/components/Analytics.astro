@@ -140,8 +140,35 @@ import { analytics } from '../data/site';
     if (el) window.heemanTrack(el.dataset.event!, { link_url: (el as HTMLAnchorElement).href ?? undefined });
   });
 
+  // Bron van het bezoek (enkel de eerste pagina van de sessie), meegestuurd met elk formulier als veld "bron".
+  // Geen persoonsgegevens: "google-ads", "utm-bron/medium", een verwijzende website of "direct".
+  function bepaalBron(): string {
+    try {
+      const bewaard = sessionStorage.getItem('he-bron');
+      if (bewaard) return bewaard;
+      const p = new URLSearchParams(location.search);
+      let bron = 'direct';
+      if (p.get('gclid') || p.get('gbraid') || p.get('wbraid')) bron = 'google-ads';
+      else if (p.get('utm_source')) bron = `${p.get('utm_source')}/${p.get('utm_medium') ?? ''}`;
+      else if (document.referrer && new URL(document.referrer).hostname !== location.hostname) bron = new URL(document.referrer).hostname;
+      bron = bron.toLowerCase().replace(/[^a-z0-9_.\-/:]/g, '').slice(0, 60);
+      sessionStorage.setItem('he-bron', bron);
+      return bron;
+    } catch {
+      return 'onbekend';
+    }
+  }
+  const bron = bepaalBron();
+
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
+    if (!form.querySelector('input[name="bron"]')) {
+      const veld = document.createElement('input');
+      veld.type = 'hidden';
+      veld.name = 'bron';
+      veld.value = bron;
+      form.appendChild(veld);
+    }
     if (form.dataset.event) window.heemanTrack(form.dataset.event, { form_name: form.getAttribute('name') ?? undefined });
   }, true);
 

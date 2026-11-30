@@ -55,6 +55,27 @@ function he_rate_limit(): bool
     return true;
 }
 
+/**
+ * Teller (30-11-2026): elke klik op "Verstuur" krijgt één regel in ../formulier-archief/inzendingen.csv
+ * (buiten de website). Geen persoonsgegevens: enkel datum, formulier, uitkomst, bron en pagina.
+ * Zo zien we alle inzendingen, ook van wie de cookies weigert, en of ze via Google Ads binnenkwamen.
+ */
+function he_log(string $formulier, string $uitkomst): void
+{
+    $map = dirname(__DIR__) . '/formulier-archief';
+    if (!is_dir($map)) @mkdir($map, 0700, true);
+    $bestand = $map . '/inzendingen.csv';
+    $nieuw = !is_file($bestand);
+    $bron = preg_replace('/[^a-z0-9_.\-:]/i', '', (string) ($_POST['bron'] ?? '')) ?: 'onbekend';
+    $pad = (string) (parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH) ?? '');
+    $regel = [date('Y-m-d H:i:s'), $formulier, $uitkomst, mb_substr($bron, 0, 60), mb_substr(preg_replace('/[^a-z0-9\/\-]/i', '', $pad) ?? '', 0, 80)];
+    $f = @fopen($bestand, 'a');
+    if (!$f) return;
+    if ($nieuw) fputcsv($f, ['datum', 'formulier', 'uitkomst', 'bron', 'pagina'], ';');
+    fputcsv($f, $regel, ';');
+    fclose($f);
+}
+
 /** Versturen met PHP mail(); in een test (HE_TEST_UITVOER) wordt de mail naar een bestand geschreven. */
 function he_verstuur(string $aan, string $onderwerp, string $body, string $headers): bool
 {
@@ -81,10 +102,11 @@ $cfg = $formulieren[$formulier];
 $geladen = (int) ($_POST['geladen'] ?? 0);
 $te_snel = $geladen > 0 && (int) (microtime(true) * 1000) - $geladen < 3000;
 if (trim((string) ($_POST['bot-field'] ?? '')) !== '' || $te_snel) {
+    he_log($formulier, $te_snel ? 'spam-te-snel' : 'spam-honeypot');
     header('Location: ' . $cfg['bedankt'], true, 303);
     exit;
 }
-if (!he_rate_limit()) he_fout('U heeft net al enkele berichten verstuurd. Probeer het binnen enkele minuten opnieuw.', 429);
+if (!he_rate_limit()) { he_log($formulier, 'te-veel-inzendingen'); he_fout('U heeft net al enkele berichten verstuurd. Probeer het binnen enkele minuten opnieuw.', 429); }
 
 // Velden ophalen: enkel gekende velden, als tekst.
 $d = [];
@@ -134,6 +156,7 @@ if ($spamscore >= 3 && $formulier !== 'sollicitatie') {
     // Niet mailen, wel bewaren buiten de website (na te kijken in ../formulier-archief/spam/), en stil doorsturen.
     $map = dirname(__DIR__) . '/formulier-archief/spam';
     if (!is_dir($map)) @mkdir($map, 0700, true);
+    he_log($formulier, 'spam-score');
     @file_put_contents($map . '/' . date('Ymd-His') . "-{$formulier}-" . bin2hex(random_bytes(3)) . '.json', json_encode(['formulier' => $formulier, 'score' => $spamscore, 'redenen' => $spamredenen, 'ip' => $_SERVER['REMOTE_ADDR'] ?? '', 'velden' => $d], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     header('Location: ' . $cfg['bedankt'], true, 303);
     exit;
@@ -175,6 +198,7 @@ $onderwerp = '=?UTF-8?B?' . base64_encode(($spamscore > 0 ? '[Mogelijk spam] ' :
 $headers[] = 'X-Heeman-Spamscore: ' . $spamscore . ($spamredenen ? ' (' . he_regel(implode('; ', $spamredenen), 300) . ')' : '');
 $ok = he_verstuur(HE_ONTVANGER, $onderwerp, $body, implode("\r\n", $headers));
 
+he_log($formulier, $ok ? ($spamscore > 0 ? 'verzonden-mogelijk-spam' : 'verzonden') : 'mail-mislukt');
 if (!$ok) {
     // Niets verliezen: bewaar buiten de webroot en toon een nette melding.
     $map = dirname(__DIR__) . '/formulier-archief';
